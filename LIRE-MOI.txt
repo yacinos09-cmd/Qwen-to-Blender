@@ -1,0 +1,81 @@
+ATELIER LAN 1.0   |   Guide de mise en route
+===========================================
+
+Décompressez l’archive sur les deux ordinateurs. Le poste Blender effectue les rendus.
+Le deuxième poste exécute Qwen et ouvre le tableau de bord dans votre navigateur.
+Vous pouvez tester les commandes manuelles avant d’installer Ollama.
+
+1   Sur le PC équipé de la carte graphique
+-------------------------------------------
+• Utilisez de préférence Blender 4.3.x, version testée 4.3.2.
+• Dans Édition > Préférences > Add-ons (Extensions), ouvrez le menu en haut
+  à droite, puis Installer depuis le disque / Install from Disk. Sélectionnez
+  atelier_blender.py, et activez Atelier LAN. N’installez pas le ZIP complet.
+• Dans Préférences > Système, configurez le périphérique de rendu Cycles
+  et cochez votre carte graphique. Ouvrez une copie de votre projet.
+• Dans la vue 3D en mode Objet, appuyez sur N puis ouvrez Atelier.
+  Vérifiez l’IPv4 locale du PC (ipconfig sous Windows, carte Ethernet ou Wi-Fi).
+  Corrigez-la si besoin, par exemple 192.168.1.20. Réservez 127.0.0.1
+  au test sur une seule machine. Cliquez sur Démarrer.
+• Notez l’IP et la clé. Les deux lignes de 16 caractères forment une seule
+  clé sans espace. Chaque redémarrage du service crée une nouvelle clé.
+• Si le pare-feu bloque, autorisez uniquement le TCP entrant 49731 pour Blender
+  depuis l’IP du contrôleur sur le réseau privé. Ne redirigez aucun port
+  sur le routeur. Évitez le Wi-Fi invité avec isolation des appareils.
+
+2   Sur le contrôleur Windows ou macOS
+--------------------------------------
+• Installez Python 3.11 ou plus récent depuis https://www.python.org/downloads/
+  (sous Windows, activez le lanceur py ou l’ajout au PATH).
+  Aucune bibliothèque Python supplémentaire n’est nécessaire.
+• Pour l’assistant, installez et ouvrez une version récente d’Ollama
+  depuis https://ollama.com/download sur CE poste uniquement.
+• Double-cliquez sur Windows.bat ou Mac.command. Si le lanceur macOS
+  ne s’ouvre pas, ouvrez Terminal dans le dossier et lancez python3 atelier.py.
+  Sous Windows la commande équivalente est py -3 atelier.py.
+  Gardez la console ouverte. Si le navigateur ne démarre pas, ouvrez
+  l’adresse http://127.0.0.1 suivie du port indiqué dans la console.
+• Renseignez l’IP et la clé, puis Se connecter. La liste des objets apparaît.
+  Testez Ajouter > Sphère, puis modifiez Z et appliquez la transformation.
+  Actualiser relit la scène. Pour un aperçu, une caméra active est nécessaire.
+  Le PNG du dernier rendu est téléchargeable sur le contrôleur.
+• Dans Assistant, sélectionnez le modèle puis Préparer à chaque session.
+  Atelier demande automatiquement à Ollama de télécharger les poids absents.
+  Internet est nécessaire pour ce téléchargement. Une installation déjà
+  disponible sous le même nom est réutilisée. L’IA utilise les ressources
+  du contrôleur, indépendamment de la carte graphique du poste Blender.
+  Qwen 4 35B-A3B a 3 milliards de paramètres actifs, 35 milliards au total.
+  Prévoyez environ 37 Go de téléchargement et davantage d’espace libre.
+  La mémoire nécessaire varie avec le contexte. Si la machine est limitée,
+  choisissez Qwen 2.5 3B ou Qwen 3 4B. Catalogue https://ollama.com/library/qwen4/tags
+• Demandez par exemple « Ajoute un cylindre doré nommé Socle en (0,0,1)
+  et une sphère bleue en (0,0,3). » Vérifiez le plan avant de l’appliquer.
+  p, r et s désignent position, rotation XYZ en degrés et échelle.
+  Les propriétés sont locales pour les objets avec parent. Seuls les 80
+  premiers objets sont décrits au modèle. Maximum de 32 actions par plan.
+  En cas d’erreur un plan peut être partiellement appliqué. Actualisez avant
+  de réessayer. Sauver une copie écrit un nouveau .blend dans Atelier-Blender
+  dans le dossier personnel de la station. Les textures externes restent liées.
+• Pour animer, choisissez l’image et appliquez la plage, transformez l’objet,
+  posez une clé. Répétez à une autre image. Le rendu concerne l’image courante.
+  Les réglages de rendu sont temporaires, sans compositeur ni séquenceur.
+  Un rendu bloque l’interface de Blender pendant son calcul. Si le GPU échoue,
+  décochez GPU Cycles pour tester le processeur. Débruitage facultatif.
+• Arrêtez le service dans Blender, puis Ctrl+C dans la console du contrôleur.
+
+Limites de la version
+----------------------
+Réseau privé de confiance uniquement. Les commandes et réponses sont authentifiées
+par HMAC avec un défi à usage unique, mais le trafic n’est pas chiffré.
+Gardez la clé privée. Le service reste actif si vous changez de scène ou de
+fichier. Arrêtez-le avant d’ouvrir un autre projet. Utilisez des fichiers fiables.
+Les commandes agissent sur les données Blender, parfois partagées par plusieurs
+objets. Une suppression peut affecter plusieurs scènes. Travaillez sur une copie.
+Ce tableau de bord ne reproduit pas tous les éditeurs Blender. Pas de vue 3D
+interactive en continu, de sculpture, de montage vidéo ou de rendu en série.
+Le plan IA peut ajouter, modifier, régler la plage et poser des clés. Il ne peut
+pas injecter de Python. La suppression et le rendu restent des actions manuelles.
+
+Vérifié sous Linux avec Blender 4.3.2 en arrière-plan, TCP local et Cycles CPU.
+API Ollama simulée pour les tests. Windows, macOS, GPU, affichage navigateur,
+réseau physique entre deux postes et inférence réelle restent à valider.

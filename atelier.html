@@ -1,0 +1,89 @@
+<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Atelier • Blender LAN</title>
+<style>
+*{box-sizing:border-box}body{background:#101216;color:#eef1f5;margin:0;font:14px/1.5 system-ui}header,footer,.row{display:flex;align-items:center;gap:9px}header,footer{padding:15px 2vw;background:#191c22}header{border-bottom:1px solid #30343b}b{font-size:20px;letter-spacing:-.5px}small,label,summary{color:#b3bdcb;font-size:13px}small{display:block}main{display:grid;grid-template-columns:minmax(245px,1fr) minmax(380px,2fr) minmax(280px,1.15fr);gap:14px;max-width:1750px;margin:16px auto;padding:0 1.5vw 60px}section{background:#1a1e25;border:1px solid #303540;border-radius:14px;padding:16px;margin-bottom:12px}h3{font-size:15px;margin:0 0 12px}input,button,textarea,select,a.btn{border:1px solid #383e49;border-radius:7px;color:inherit;font:inherit;padding:8px;background:#101319;min-width:0;width:100%;margin:4px 0}button,a.btn,summary{cursor:pointer}button,a.btn{background:#2a303a;font-weight:550}button:hover{border-color:#f6ab63}.main{background:#ffab62;color:#271908;border-color:transparent}.danger{color:#ff9999}input[type=checkbox]{width:auto}input[type=color]{height:40px;padding:4px}a{color:#ffc287}textarea{resize:vertical}#stage{background:radial-gradient(#252b35,#101318);aspect-ratio:16/10;display:grid;place-items:center;border-radius:9px;overflow:hidden}img,svg{width:100%;max-height:100%;object-fit:contain}footer{position:fixed;bottom:0;width:100%;padding:10px 2vw;color:#a4e5ce;max-height:110px;overflow:auto}#net{margin-left:auto;color:#ffbc80}#obj{height:175px}option{padding:5px}details{margin-top:12px}#ai{overflow-wrap:anywhere}#plan{font:13px monospace}header button{width:auto}#download{white-space:nowrap}button:disabled{opacity:.45}label{flex:1}#stage img{display:none}@media(max-width:980px){main{grid-template-columns:1fr 1.6fr}aside:last-child{grid-column:1/-1}}@media(max-width:670px){main{display:block}header small{display:none}}
+</style>
+<header><b style="color:#ffa95c">◈</b><b>Atelier</b><small>BLENDER &nbsp; / &nbsp; LAN</small><span id=net>Hors ligne</span><button onclick="run('state')">Actualiser</button><button onclick="run('save')">Sauver une copie</button><button onclick="if(confirm('Arrêter Atelier ?'))api('quit').then(()=>document.body.textContent='Atelier arrêté. Vous pouvez fermer cet onglet.')">Quitter</button></header>
+<main><aside>
+<section><h3>Connexion à Blender</h3><label>IPv4 de la station<input id=ip placeholder="192.168.1.20"></label><label>Clé de session<input type=password id=key autocomplete=off placeholder="32 caractères"></label>
+<button class=main onclick="run('state')">Se connecter</button><small>Vue 3D → N → Atelier → Démarrer</small></section>
+<section><h3>Scène &nbsp; <small id=count style="display:inline"></small></h3>
+<select id=obj size=7 onchange="fill()"></select><button onclick="edit('select')">Sélectionner dans Blender</button>
+<div class=row><button onclick="edit('duplicate')">Dupliquer</button><button class=danger onclick="if(confirm('Supprimer '+v('obj')+' de Blender ?'))edit('delete')">Supprimer</button></div>
+<button onclick="edit('visible')" id=visible>Visibilité au rendu</button></section>
+<section><h3>Ajouter à la scène</h3>
+<select id=kind></select><input id=name placeholder="Nom facultatif"><input id=txt placeholder="Contenu du texte" hidden>
+<button onclick="add()">＋ Ajouter</button><small>Les formes sont créées à l’origine. Les caméras et les éclairages visent le centre.</small></section>
+</aside><article>
+<section><div class=row><h3>Vue caméra</h3><small id=cam style="margin:0 auto 12px"></small><a id=download download="Atelier.png" hidden>PNG ↓</a></div>
+<div id=stage><svg viewBox="0 0 500 300"><g fill="none" stroke="#424b59"><path d="M10 195L240 80L490 205M10 205L250 85L490 195M60 230L300 110M110 255L350 135M160 280L400 160M440 230L200 110M390 255L150 135M340 280L100 160"/></g><g stroke="#ffac64" stroke-width="2" stroke-linejoin="round"><path fill="#45382e" d="M190 112l60 -30 60 30 -60 30Z"/><path fill="#352d29" d="M190 112l60 30v68l-60 -30Z"/><path fill="#27262a" d="M250 142l60 -30v68l-60 30Z"/></g><text x="250" y="262" text-anchor="middle" fill="#bec6d0">Lancez un rendu pour afficher la scène</text></svg><img id=image></div>
+<div class=row><button class=main onclick="renderScene(true)">Aperçu 640 × 360</button><button onclick="renderScene(false)">Rendu final</button></div><small id=stamp>Image fixe • paramètres de rendu à droite</small></section>
+<section><h3>Assistant Qwen</h3><div class=row><select id=model><option value="qwen4:35b-a3b">Qwen 4 · 35B-A3B · 37 Go</option><option value="qwen2.5:3b">Qwen 2.5 · 3B</option><option value="qwen3:4b">Qwen 3 · 4B</option></select><button style="width:auto" onclick="prepare()">Préparer</button></div>
+<small id=ai></small><small>Moteur local requis · <a href="https://ollama.com/download" target=_blank rel=noopener>Installer Ollama</a></small>
+<textarea id=ask rows=4 placeholder="Ajoute une sphère bleu nuit à (0, 0, 2) et une lumière douce au-dessus."></textarea>
+<button onclick="generate()" id=gen>Proposer des actions</button>
+<div hidden id=review><small>Relisez et corrigez le plan avant application.</small><textarea id=plan rows=9></textarea><div class=row><button onclick="$('review').hidden=true">Annuler</button><button class=main onclick="applyPlan()">Appliquer le plan</button></div></div></section>
+</article><aside>
+<section><h3>Propriétés de l’objet</h3><div id=vectors></div>
+<button onclick="edit('edit',{p:vec('p'),r:vec('r'),s:vec('s')})">Appliquer les transformations</button>
+<div class=row><button onclick="edit('bevel')">Biseau</button><button onclick="edit('subsurf')">Subdivision</button></div>
+<details open><summary>Matériau et couleur</summary><div class=row><label>Teinte<input type=color id=color value="#ff984d"></label><label>Métal<input id=metal type=number step=.1 value=0 min=0 max=1></label><label>Rugosité<input id=rough type=number step=.1 value=.4 min=0 max=1></label></div><button onclick="edit('edit',{color:v('color'),metal:n('metal'),rough:n('rough')})">Appliquer la couleur</button></details>
+<details><summary>Caméra et éclairage</summary><label>Focale (mm)<input id=lens type=number value=50></label><button onclick="edit('active',{lens:n('lens')})">Activer cette caméra</button><label>Intensité<input id=energy type=number value=500></label><button onclick="edit('edit',{energy:n('energy')})">Régler la lumière</button><button onclick="edit('edit',{target:[0,0,0]})">Viser l’origine</button></details></section>
+<section><h3>Animation</h3><div class=row><label>Début<input id=start type=number value=1></label><label>Image<input id=frame type=number value=1></label><label>Fin<input id=end type=number value=250></label></div>
+<button onclick="run('timeline',{start:n('start'),end:n('end'),frame:n('frame')})">Aller à l’image et régler la plage</button><button onclick="edit('key')">◇ Poser une clé de transformation</button></section>
+<section><h3>Rendu sur la station</h3><select id=engine><option value=CYCLES>Cycles</option><option>EEVEE</option><option value=BLENDER_WORKBENCH>Workbench</option></select><div class=row><label>Largeur<input id=w type=number value=1920></label><label>Hauteur<input id=h type=number value=1080></label><label>Échant.<input id=samples type=number value=32></label></div><label><input type=checkbox id=gpu checked> GPU Cycles</label> &nbsp; <label><input type=checkbox id=denoise> Débruitage</label><small>Configurez le GPU dans les préférences de Blender.</small></section>
+</aside></main><footer id=log>En attente de connexion</footer>
+<script>
+const $=id=>document.getElementById(id),v=id=>$(id).value,n=id=>Number(v(id)),log=t=>$('log').textContent=t,vec=k=>[0,1,2].map(i=>n(k+i))
+let scene, busy=false
+for(let [k,title] of Object.entries({p:'Position',r:'Rotation (°)',s:'Échelle'})) $('vectors').insertAdjacentHTML('beforeend','<small>'+title+' · X / Y / Z</small><div class=row>'+[0,1,2].map(i=>'<input type=number step=any id='+k+i+' value='+(k=='s'?1:0)+'>').join('')+'</div>')
+for(let [k,t] of Object.entries({cube:'Cube',uv_sphere:'Sphère',ico_sphere:'Icosphère',plane:'Plan',cylinder:'Cylindre',cone:'Cône',torus:'Tore',monkey:'Suzanne',text:'Texte',camera:'Caméra',area:'Lumière surfacique',point:'Point lumineux',sun:'Soleil',spot:'Projecteur'}))$('kind').add(new Option(t,k))
+$('kind').onchange=()=>$('txt').hidden=v('kind')!='text'
+function fill(){
+ let o=scene?.objects.find(o=>o.name===v('obj'));if(!o)return
+ for(let k of ['p','r','s'])o[k].forEach((x,i)=>$(k+i).value=+x.toFixed(5))
+ $('visible').textContent=o.hidden?'Afficher au rendu':'Masquer au rendu'
+}
+function sync(s,result){
+ scene=s;let old=v('obj');$('obj').replaceChildren()
+ for(let o of s.objects)$('obj').add(new Option(o.name+'  ·  '+o.type,o.name))
+ $('obj').value=s.objects.some(o=>o.name===result)?result:old
+ if($('obj').selectedIndex<0)$('obj').selectedIndex=0
+ for(let k of ['start','end','frame'])$(k).value=s[k]
+ $('count').textContent=s.objects.length+' objets';$('cam').textContent=s.camera||'Sans caméra';$('net').textContent='● '+v('ip');fill()
+}
+async function api(action,extra={}){
+ let r=await fetch('/',{method:'POST',headers:{'X-Atelier':'TOKEN_HERE','Content-Type':'application/json'},body:JSON.stringify({action,ip:v('ip'),key:v('key'),model:v('model'),...extra})})
+ let d=await r.json();if(d.scene)sync(d.scene,d.result)
+ if(d.error)throw Error(d.error);return d
+}
+async function execute(commands){
+ if(busy)return log('Opération en cours…')
+ busy=true;log('Blender travaille…')
+ try{
+ let {result}=await api('blender',{commands}),op=commands[0].op
+ if(op=='render'){
+ $('image').src=$('download').href='data:image/png;base64,'+result
+ $('image').style.display='block';document.querySelector('svg').style.display='none';$('download').hidden=false
+ $('stamp').textContent='Dernier rendu • '+new Date().toLocaleTimeString()+' • image '+scene.frame
+ }
+ log(op=='save'?'Copie sur la station • '+result:'Terminé • '+commands.length+' action(s)')
+ return true
+ }catch(e){$('net').textContent='À vérifier';log(e.message)}finally{busy=false}
+}
+function run(op,d={}){return execute([{op,...d}])}
+function edit(op,d={}){if(!v('obj'))return log('Choisissez un objet');run(op,{name:v('obj'),...d})}
+function add(){let kind=v('kind'),d={kind,name:v('name'),text:v('txt')||'Atelier'}
+ if(['camera','area','point','spot','sun'].includes(kind))Object.assign(d,{p:kind=='camera'?[8,-8,6]:[3,-3,5],target:[0,0,0]})
+ run('add',d)}
+function renderScene(pre){run('render',{engine:v('engine'),w:pre?640:n('w'),h:pre?360:n('h'),samples:pre?5:n('samples'),gpu:$('gpu').checked,denoise:$('denoise').checked})}
+async function prepare(){try{await api('prepare');poll()}catch(e){log(e.message)}}
+async function poll(){try{let d=await api('status');$('ai').textContent=d.model+' · '+d.message}catch(e){$('ai').textContent='Contrôleur arrêté'}}
+setInterval(poll,1800);poll()
+async function generate(){
+ if(!v('ask').trim())return log('Décrivez une action')
+ $('gen').disabled=true;$('review').hidden=true;log('Qwen prépare le plan…')
+ try{let d=await api('plan',{text:v('ask')});$('plan').value=JSON.stringify(d.plan,null,2);$('review').hidden=false;log('Vérifiez le plan proposé')}
+ catch(e){log(e.message)}finally{$('gen').disabled=false}
+}
+async function applyPlan(){try{let a=JSON.parse(v('plan'));if(!a.length||a.some(x=>!['add','edit','key','timeline'].includes(x.op)))throw Error('Plan non autorisé');if(await execute(a))$('review').hidden=true}catch(e){log(e.message)}}
+</script></html>
