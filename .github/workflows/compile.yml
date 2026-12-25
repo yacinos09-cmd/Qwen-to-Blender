@@ -13,10 +13,12 @@ jobs:
         include:
           - os: windows-2025
             target: Windows-x64
-          - os: macos-15
+          - os: macos-26
             target: Mac-Apple-Silicon
+            arch: arm64
           - os: macos-15-intel
             target: Mac-Intel
+            arch: x86_64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -41,6 +43,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           python -m PyInstaller --clean --windowed --onedir --name Atelier --add-data "atelier.html:." atelier.py
+          lipo -verify_arch ${{ matrix.arch }} dist/Atelier.app/Contents/MacOS/Atelier
           dist/Atelier.app/Contents/MacOS/Atelier --smoke-test
           codesign --force --deep --sign - dist/Atelier.app
           codesign --verify --deep dist/Atelier.app
